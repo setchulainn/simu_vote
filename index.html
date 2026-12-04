@@ -106,12 +106,26 @@
                             Cette barre montre la lecture brute (nombre de têtes) sans tenir compte de l'intensité des votes.
                         </p>
                     </div>
+
+                    <!-- Ruban visuel des bulletins triés (Médiane) -->
+                    <div class="mt-5 pt-4 border-t border-slate-800/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-300">Ruban des bulletins triés (du plus bas au plus haut)</span>
+                            <span id="medianRankInfo" class="text-[11px] text-indigo-400 font-medium"></span>
+                        </div>
+                        <div id="sortedRibbon" class="flex flex-wrap gap-1.5 min-h-[34px] p-2 rounded-xl bg-slate-950/70 border border-slate-800/90 items-center">
+                            <span class="text-xs text-slate-500 italic">Aucun bulletin</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1.5">
+                            Les bulletins entourés en indigo indiquent la voix médiane (effectif impair) ou les deux voix centrales (effectif pair).
+                        </p>
+                    </div>
                 </div>
 
-                <!-- Paramétrage des seuils -->
-                <div class="card-glass rounded-2xl p-5">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-                        ⚙️ Paramètres des seuils de validation (Moyenne requise)
+                <!-- Paramétrage des seuils et de la règle médiane -->
+                <div class="card-glass rounded-2xl p-5 space-y-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        ⚙️ Paramètres des verrous de validation
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
@@ -135,6 +149,18 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Règle effectif pair -->
+                    <div class="bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+                        <label for="evenMedianRule" class="block text-xs font-medium text-indigo-300 mb-1.5">
+                            Règle de médiane pour un effectif pair (ex. 12 ou 14 votants)
+                        </label>
+                        <select id="evenMedianRule" onchange="recalculate()"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 focus:outline-none focus:border-indigo-500">
+                            <option value="strict" selected>Majorité stricte : les 2 voix centrales doivent être ≥ +1 (Recommandé)</option>
+                            <option value="centerAvg">Moyenne centrale : la moyenne des 2 voix centrales doit être &gt; 0 (ex. -1 / +2 passe)</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -144,7 +170,7 @@
                 <!-- Carte Verdict Principal -->
                 <div id="verdictCard" class="rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-slate-800">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider opacity-80">Verdict du scrutin</span>
+                        <span class="text-xs font-semibold uppercase tracking-wider opacity-80">Verdict (Double Verrou)</span>
                         <span id="verdictBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
                             En attente
                         </span>
@@ -156,12 +182,36 @@
                         Ajoutez des votes à gauche ou sélectionnez un scénario d'exemple pour analyser le résultat.
                     </p>
 
+                    <!-- Détail des 2 verrous -->
+                    <div id="locksStatusContainer" class="mt-4 pt-4 border-t border-white/10 space-y-2 hidden">
+                        <div class="flex items-center justify-between text-xs bg-black/25 px-3 py-2 rounded-lg">
+                            <span class="text-slate-300 font-medium">Verrou 1 • Médiane positive</span>
+                            <span id="lockMedianBadge" class="font-bold"></span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs bg-black/25 px-3 py-2 rounded-lg">
+                            <span class="text-slate-300 font-medium">Verrou 2 • Seuil de moyenne</span>
+                            <span id="lockAvgBadge" class="font-bold"></span>
+                        </div>
+                    </div>
+
                     <!-- Alerte Polarisation / Veto -->
                     <div id="polarizationAlert" class="hidden mt-4 p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
                         <div class="font-bold text-rose-300 flex items-center gap-1.5 mb-1">
                             <span>⚠️ Alerte Fracture / Veto fort détecté</span>
                         </div>
                         <span id="polarizationText"></span>
+                    </div>
+
+                    <!-- Bouton d'export Discord -->
+                    <div class="mt-5 pt-4 border-t border-white/10 flex flex-col gap-2">
+                        <button id="btnCopyDiscord" onclick="copyDiscordSummary()"
+                            class="w-full py-2.5 px-4 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/50 transition-all">
+                            <span>📋 Copier le bilan pour Discord</span>
+                        </button>
+                        <button onclick="toggleDiscordPreview()" class="text-[11px] text-slate-400 hover:text-slate-200 underline text-center">
+                            Afficher / masquer l'aperçu du message Discord
+                        </button>
+                        <pre id="discordPreviewBox" class="hidden mt-1 p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300 whitespace-pre-wrap font-mono leading-relaxed"></pre>
                     </div>
                 </div>
 
@@ -199,7 +249,7 @@
 
                     <!-- Médiane -->
                     <div class="card-glass rounded-2xl p-4">
-                        <span class="text-xs font-medium text-slate-400 block">Médiane (Voix centrale)</span>
+                        <span class="text-xs font-medium text-slate-400 block">Médiane / Centre</span>
                         <span id="medianMention" class="text-2xl font-extrabold text-white mt-1 block">—</span>
                         <span id="medianPoints" class="text-[11px] text-slate-500 mt-1 block">Valeur : —</span>
                     </div>
@@ -294,38 +344,40 @@
         const PRESETS = [
             {
                 name: 'Cas initial (12 votants)',
-                counts: { p3: 3, p2: 2, p1: 2, m1: 3, m2: 1, m3: 1 }
+                counts: { p3: 2, p2: 3, p1: 2, m1: 3, m2: 0, m3: 2 }
             },
             {
-                name: '1. Minorité moteur',
+                name: '1. Minorité moteur (Bloqué médiane)',
                 counts: { p3: 4, p2: 1, p1: 1, m1: 9, m2: 0, m3: 0 }
             },
             {
-                name: '2. Blanc déguisé en rejet',
-                counts: { p3: 2, p2: 0, p1: 6, m1: 7, m2: 0, m3: 0 }
+                name: '2. Veto de deux membres',
+                counts: { p3: 0, p2: 3, p1: 6, m1: 4, m2: 0, m3: 2 }
             },
             {
-                name: '3. Veto de 2 membres',
-                counts: { p3: 0, p2: 3, p1: 6, m1: 4, m2: 0, m3: 2 }
+                name: '3. Effet pair (12 votants serrés)',
+                counts: { p3: 4, p2: 2, p1: 0, m1: 5, m2: 0, m3: 1 }
+            },
+            {
+                name: '4. Adhésion prudente (Validé)',
+                counts: { p3: 1, p2: 5, p1: 4, m1: 5, m2: 0, m3: 0 }
             },
             {
                 name: '5. Fracture nette',
                 counts: { p3: 6, p2: 0, p1: 1, m1: 2, m2: 0, m3: 6 }
-            },
-            {
-                name: '6. Adhésion prudente',
-                counts: { p3: 1, p2: 5, p1: 4, m1: 5, m2: 0, m3: 0 }
-            },
-            {
-                name: '7. Faux consensus tiède',
-                counts: { p3: 0, p2: 0, p1: 10, m1: 2, m2: 3, m3: 0 }
             }
         ];
 
         let scaleMode = 'asym'; // 'asym' ou 'sym'
         let counts = { p3: 4, p2: 1, p1: 1, m1: 9, m2: 0, m3: 0 };
+        let latestDiscordMarkdown = '';
 
-        // Initialisation de l'interface
+        // Retourne le poids actif selon le mode (asymétrique ou symétrique)
+        function getWeight(level) {
+            return scaleMode === 'asym' ? level.asymWeight : level.symWeight;
+        }
+
+        // Initialisation complète de l'interface
         function init() {
             renderPresets();
             renderVoteInputs();
@@ -333,80 +385,7 @@
             recalculate();
         }
 
-        // Génère les boutons de préréglages
-        function renderPresets() {
-            const container = document.getElementById('presetsContainer');
-            container.innerHTML = PRESETS.map((preset, index) => `
-                <button onclick="applyPreset(${index})"
-                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-indigo-600/30 text-slate-200 hover:text-indigo-200 border border-slate-700/80 hover:border-indigo-500/40 transition-all">
-                    ${preset.name}
-                </button>
-            `).join('');
-        }
-
-        // Génère les lignes de saisie pour chaque mention
-        function renderVoteInputs() {
-            const container = document.getElementById('voteInputsContainer');
-            container.innerHTML = LEVELS.map(level => {
-                const weight = getWeight(level);
-                const weightFormatted = (weight > 0 ? '+' : '') + weight.toString().replace('.', ',');
-                return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/75 border border-slate-800/90 hover:border-slate-700 transition-colors">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-11 h-10 rounded-lg border flex items-center justify-center font-extrabold text-sm shrink-0 ${level.badgeBg}">
-                                ${level.code}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-semibold text-sm text-white truncate">${level.label}</span>
-                                    <span id="weight-badge-${level.id}" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
-                                        ${weightFormatted} pts
-                                    </span>
-                                </div>
-                                <p class="text-xs text-slate-400 truncate hidden sm:block">${level.desc}</p>
-                            </div>
-                        </div>
-
-                        <!-- Contrôles numériques -->
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="updateCount('${level.id}', -1)" aria-label="Retirer un vote ${level.code}"
-                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-lg flex items-center justify-center transition-all select-none">
-                                −
-                            </button>
-                            <input type="number" id="input-${level.id}" min="0" max="999" value="${counts[level.id]}"
-                                oninput="setCountFromInput('${level.id}', this.value)"
-                                class="w-12 h-9 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-white text-sm focus:outline-none focus:border-indigo-500">
-                            <button onclick="updateCount('${level.id}', 1)" aria-label="Ajouter un vote ${level.code}"
-                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-lg flex items-center justify-center transition-all select-none">
-                                +
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // Affiche le résumé du barème en bas à droite
-        function renderScaleSummary() {
-            const grid = document.getElementById('scaleSummaryGrid');
-            // Ordre croissant de -3 à +3 pour lecture visuelle
-            const ordered = [...LEVELS].reverse();
-            grid.innerHTML = ordered.map(level => {
-                const w = getWeight(level);
-                const wStr = (w > 0 ? '+' : '') + w.toString().replace('.', ',');
-                return `
-                    <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2">
-                        <div class="text-xs font-bold text-slate-300">${level.code}</div>
-                        <div class="text-xs font-mono mt-0.5 ${w > 0 ? 'text-emerald-400' : 'text-rose-400'}">${wStr}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function getWeight(level) {
-            return scaleMode === 'asym' ? level.asymWeight : level.symWeight;
-        }
-
+        // Changement de mode de barème
         function setScaleMode(mode) {
             scaleMode = mode;
             const btnAsym = document.getElementById('btnScaleAsym');
@@ -420,110 +399,154 @@
             } else {
                 btnSym.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm';
                 btnAsym.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white';
-                scaleName.textContent = "Symétrique neutre";
+                scaleName.textContent = 'Symétrique neutre';
             }
 
-            // Mettre à jour les badges de points sur chaque ligne
-            LEVELS.forEach(level => {
-                const w = getWeight(level);
-                const badge = document.getElementById(`weight-badge-${level.id}`);
-                if (badge) {
-                    badge.textContent = `${w > 0 ? '+' : ''}${w.toString().replace('.', ',')} pts`;
-                }
-            });
-
+            renderVoteInputs();
             renderScaleSummary();
             recalculate();
         }
 
-        function updateCount(id, delta) {
-            const nextVal = Math.max(0, (counts[id] || 0) + delta);
-            counts[id] = nextVal;
-            document.getElementById(`input-${id}`).value = nextVal;
-            recalculate();
-        }
-
-        function setCountFromInput(id, rawValue) {
-            const parsed = parseInt(rawValue, 10);
-            counts[id] = isNaN(parsed) || parsed < 0 ? 0 : parsed;
-            recalculate();
+        // Affiche les boutons de scénarios prédéfinis
+        function renderPresets() {
+            const container = document.getElementById('presetsContainer');
+            container.innerHTML = PRESETS.map((preset, index) => `
+                <button onclick="applyPreset(${index})"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-indigo-600/30 text-slate-200 hover:text-white border border-slate-700/80 hover:border-indigo-500/50 transition-all">
+                    ${preset.name}
+                </button>
+            `).join('');
         }
 
         function applyPreset(index) {
-            const preset = PRESETS[index];
-            if (!preset) return;
-            counts = { ...preset.counts };
-            LEVELS.forEach(level => {
-                document.getElementById(`input-${level.id}`).value = counts[level.id];
-            });
+            counts = { ...PRESETS[index].counts };
+            renderVoteInputs();
             recalculate();
         }
 
         function resetVotes() {
             counts = { p3: 0, p2: 0, p1: 0, m1: 0, m2: 0, m3: 0 };
-            LEVELS.forEach(level => {
-                document.getElementById(`input-${level.id}`).value = 0;
-            });
+            renderVoteInputs();
             recalculate();
         }
 
-        // Calcul complet et mise à jour de l'interface
+        // Affiche les 6 lignes de saisie des voix
+        function renderVoteInputs() {
+            const container = document.getElementById('voteInputsContainer');
+            container.innerHTML = LEVELS.map(level => {
+                const w = getWeight(level);
+                const weightStr = `${w > 0 ? '+' : ''}${w.toString().replace('.', ',')} pt${Math.abs(w) > 1 ? 's' : ''}`;
+                const val = counts[level.id] || 0;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/75 border border-slate-800/90 hover:border-slate-700 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-11 h-9 rounded-lg border flex items-center justify-center font-extrabold text-sm shrink-0 ${level.badgeBg}">
+                                ${level.code}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-white truncate">${level.label}</span>
+                                    <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                                        ${weightStr}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-400 truncate">${level.desc}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="updateCount('${level.id}', -1)"
+                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold flex items-center justify-center border border-slate-700 transition-all">
+                                −
+                            </button>
+                            <input type="number" min="0" max="999" value="${val}"
+                                oninput="setCountDirect('${level.id}', this.value)"
+                                class="w-12 h-8 text-center bg-slate-950 border border-slate-700 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                            <button type="button" onclick="updateCount('${level.id}', 1)"
+                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold flex items-center justify-center border border-slate-700 transition-all">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateCount(id, delta) {
+            counts[id] = Math.max(0, (counts[id] || 0) + delta);
+            renderVoteInputs();
+            recalculate();
+        }
+
+        function setCountDirect(id, rawValue) {
+            const parsed = parseInt(rawValue, 10);
+            counts[id] = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+            recalculate();
+        }
+
+        // Affiche le récapitulatif du barème actif en bas à droite
+        function renderScaleSummary() {
+            const grid = document.getElementById('scaleSummaryGrid');
+            const orderedAsc = [...LEVELS].reverse();
+            grid.innerHTML = orderedAsc.map(level => {
+                const w = getWeight(level);
+                const wStr = `${w > 0 ? '+' : ''}${w.toString().replace('.', ',')}`;
+                return `
+                    <div class="p-2 rounded-lg bg-slate-900/90 border border-slate-800">
+                        <div class="text-xs font-extrabold ${w > 0 ? 'text-emerald-400' : 'text-rose-400'}">${level.code}</div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">${wStr}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Recalcul global des indicateurs, de la médiane, du double verrou et du verdict
         function recalculate() {
-            const totalVoters = Object.values(counts).reduce((a, b) => a + b, 0);
-            const yesVoters = counts.p3 + counts.p2 + counts.p1;
-            const noVoters = counts.m3 + counts.m2 + counts.m1;
+            let totalVoters = 0;
+            let yesVoters = 0;
+            let noVoters = 0;
+            let totalScore = 0;
 
-            // Mise à jour badge votants
-            document.getElementById('totalVotersBadge').textContent =
-                `${totalVoters} votant${totalVoters > 1 ? 's' : ''}`;
-
-            // Barre de répartition brute
-            if (totalVoters > 0) {
-                const yesPct = Math.round((yesVoters / totalVoters) * 100);
-                const noPct = 100 - yesPct;
-                document.getElementById('rawNoLabel').textContent = `Camp Non (-3 à -1) : ${noVoters} (${noPct}%)`;
-                document.getElementById('rawYesLabel').textContent = `Camp Oui (+1 à +3) : ${yesVoters} (${yesPct}%)`;
-                document.getElementById('barNo').style.width = `${noPct}%`;
-                document.getElementById('barYes').style.width = `${yesPct}%`;
-            } else {
-                document.getElementById('rawNoLabel').textContent = `Camp Non (-3 à -1) : 0 (0%)`;
-                document.getElementById('rawYesLabel').textContent = `Camp Oui (+1 à +3) : 0 (0%)`;
-                document.getElementById('barNo').style.width = `50%`;
-                document.getElementById('barYes').style.width = `50%`;
-            }
-
-            // Calcul des points totaux
-            let totalPts = 0;
             LEVELS.forEach(level => {
-                totalPts += (counts[level.id] || 0) * getWeight(level);
+                const c = counts[level.id] || 0;
+                const w = getWeight(level);
+                totalVoters += c;
+                totalScore += c * w;
+                if (w > 0) {
+                    yesVoters += c;
+                } else {
+                    noVoters += c;
+                }
             });
 
-            const avg = totalVoters > 0 ? totalPts / totalVoters : 0;
+            // Badge nombre total de votants
+            document.getElementById('totalVotersBadge').textContent = `${totalVoters} votant${totalVoters > 1 ? 's' : ''}`;
 
-            // Affichage Total & Moyenne
-            const totalStr = (totalPts > 0 ? '+' : '') + Number(totalPts.toFixed(2)).toString().replace('.', ',');
-            const avgStr = (avg > 0 ? '+' : '') + avg.toFixed(2).replace('.', ',');
+            // Barre brute Oui vs Non
+            const noPct = totalVoters > 0 ? Math.round((noVoters / totalVoters) * 100) : 50;
+            const yesPct = totalVoters > 0 ? 100 - noPct : 50;
+            document.getElementById('rawNoLabel').textContent = `Camp Non (-3 à -1) : ${noVoters} (${totalVoters > 0 ? noPct : 0}%)`;
+            document.getElementById('rawYesLabel').textContent = `Camp Oui (+1 à +3) : ${yesVoters} (${totalVoters > 0 ? yesPct : 0}%)`;
+            document.getElementById('barNo').style.width = `${noPct}%`;
+            document.getElementById('barYes').style.width = `${yesPct}%`;
+
+            // Calcul des totaux et moyennes
+            const avg = totalVoters > 0 ? totalScore / totalVoters : 0;
+            const roundedTotal = Number(totalScore.toFixed(2));
+            const totalStr = `${roundedTotal > 0 ? '+' : ''}${roundedTotal.toString().replace('.', ',')}`;
+            const avgStr = `${avg > 0 ? '+' : ''}${avg.toFixed(2).replace('.', ',')}`;
+            const maxPts = totalVoters * 4;
 
             document.getElementById('totalPoints').textContent = totalStr;
-            document.getElementById('maxPossiblePoints').textContent = `Sur ±${totalVoters * 4} max`;
+            document.getElementById('maxPossiblePoints').textContent = `Sur ±${maxPts} max`;
             document.getElementById('avgScore').textContent = avgStr;
-
-            // Couleur dynamique de la moyenne
-            const avgEl = document.getElementById('avgScore');
-            if (totalVoters === 0) {
-                avgEl.className = 'text-3xl sm:text-4xl font-extrabold text-white';
-            } else if (avg >= 0.5) {
-                avgEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
-            } else if (avg > 0) {
-                avgEl.className = 'text-3xl sm:text-4xl font-extrabold text-amber-400';
-            } else {
-                avgEl.className = 'text-3xl sm:text-4xl font-extrabold text-rose-400';
-            }
 
             // Jauge visuelle de la moyenne (-4 à +4)
             const gaugeBar = document.getElementById('avgGaugeBar');
             const clampedAvg = Math.max(-4, Math.min(4, avg));
             const pctFromCenter = (Math.abs(clampedAvg) / 4) * 50;
+
             if (clampedAvg >= 0) {
                 gaugeBar.style.marginLeft = '50%';
                 gaugeBar.style.width = `${pctFromCenter}%`;
@@ -542,33 +565,55 @@
                 for (let i = 0; i < c; i++) {
                     sortedBallots.push({
                         code: level.code,
-                        weight: getWeight(level)
+                        weight: getWeight(level),
+                        isPositive: level.asymWeight > 0
                     });
                 }
             });
 
-            if (totalVoters === 0) {
-                document.getElementById('medianMention').textContent = '—';
-                document.getElementById('medianPoints').textContent = 'Valeur : —';
-            } else if (totalVoters % 2 === 1) {
-                const midIdx = Math.floor(totalVoters / 2);
-                const med = sortedBallots[midIdx];
-                document.getElementById('medianMention').textContent = med.code;
-                document.getElementById('medianPoints').textContent =
-                    `Valeur : ${med.weight > 0 ? '+' : ''}${med.weight.toString().replace('.', ',')} pt${Math.abs(med.weight) > 1 ? 's' : ''}`;
-            } else {
-                const mid1 = sortedBallots[(totalVoters / 2) - 1];
-                const mid2 = sortedBallots[totalVoters / 2];
-                const medWeight = (mid1.weight + mid2.weight) / 2;
-                const medLabel = mid1.code === mid2.code ? mid1.code : `${mid1.code} / ${mid2.code}`;
-                document.getElementById('medianMention').textContent = medLabel;
-                document.getElementById('medianPoints').textContent =
-                    `Valeur : ${medWeight > 0 ? '+' : ''}${Number(medWeight.toFixed(2)).toString().replace('.', ',')} pts`;
+            const evenRule = document.getElementById('evenMedianRule').value;
+            let medianPass = false;
+            let medianDisplay = '—';
+            let medianSubtext = 'Valeur : —';
+            let medianIndices = [];
+
+            if (totalVoters > 0) {
+                if (totalVoters % 2 === 1) {
+                    const midIdx = Math.floor(totalVoters / 2);
+                    medianIndices = [midIdx];
+                    const med = sortedBallots[midIdx];
+                    medianDisplay = med.code;
+                    medianSubtext = `Rang ${midIdx + 1}/${totalVoters} (${med.weight > 0 ? '+' : ''}${med.weight.toString().replace('.', ',')} pt${Math.abs(med.weight) > 1 ? 's' : ''})`;
+                    medianPass = med.weight > 0;
+                } else {
+                    const idx1 = (totalVoters / 2) - 1;
+                    const idx2 = totalVoters / 2;
+                    medianIndices = [idx1, idx2];
+                    const mid1 = sortedBallots[idx1];
+                    const mid2 = sortedBallots[idx2];
+                    const medWeight = (mid1.weight + mid2.weight) / 2;
+                    medianDisplay = mid1.code === mid2.code ? mid1.code : `${mid1.code} / ${mid2.code}`;
+                    medianSubtext = `Rangs ${idx1 + 1} & ${idx2 + 1}/${totalVoters} (moy. ${medWeight > 0 ? '+' : ''}${Number(medWeight.toFixed(2)).toString().replace('.', ',')} pts)`;
+
+                    if (evenRule === 'strict') {
+                        medianPass = mid1.weight > 0 && mid2.weight > 0;
+                    } else {
+                        medianPass = medWeight > 0;
+                    }
+                }
             }
+
+            document.getElementById('medianMention').textContent = medianDisplay;
+            document.getElementById('medianPoints').textContent = medianSubtext;
+
+            // Mise à jour du ruban des bulletins triés
+            renderSortedRibbon(sortedBallots, medianIndices);
 
             // Récupération des seuils
             const thresholdTrial = parseFloat(document.getElementById('thresholdTrial').value) || 0.50;
             const thresholdFull = parseFloat(document.getElementById('thresholdFull').value) || 1.00;
+            const avgPassesFull = avg >= thresholdFull;
+            const avgPassesTrial = avg >= thresholdTrial;
 
             // Info points requis pour atteindre le seuil essai
             const pointsNeededInfo = document.getElementById('pointsNeededInfo');
@@ -579,52 +624,226 @@
                 pointsNeededInfo.textContent = '';
             }
 
-            // Évaluation du Verdict
+            // Évaluation du Verdict avec Double Verrou (Moyenne + Médiane)
             const verdictCard = document.getElementById('verdictCard');
             const verdictBadge = document.getElementById('verdictBadge');
             const verdictTitle = document.getElementById('verdictTitle');
             const verdictDescription = document.getElementById('verdictDescription');
+            const locksContainer = document.getElementById('locksStatusContainer');
+            const lockMedianBadge = document.getElementById('lockMedianBadge');
+            const lockAvgBadge = document.getElementById('lockAvgBadge');
+
+            let verdictShortLabel = 'En attente';
 
             if (totalVoters === 0) {
+                locksContainer.classList.add('hidden');
                 verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-slate-800';
                 verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
                 verdictBadge.textContent = 'En attente';
                 verdictTitle.textContent = 'Aucun vote enregistré';
                 verdictDescription.textContent = 'Ajoutez des votes à gauche ou sélectionnez un scénario d’exemple pour analyser le résultat.';
-            } else if (avg >= thresholdFull) {
-                verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-emerald-950/40 border-emerald-500/40';
-                verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                verdictBadge.textContent = `Moyenne ≥ +${thresholdFull.toFixed(2).replace('.', ',')}`;
-                verdictTitle.textContent = 'Validé — Adhésion forte';
-                verdictDescription.textContent = 'Le score dépasse le seuil d’intégration définitive. Le groupe exprime un soutien net et suffisant pour intégrer le membre sereinement.';
-            } else if (avg >= thresholdTrial) {
-                verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-amber-950/35 border-amber-500/40';
-                verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                verdictBadge.textContent = `Entre +${thresholdTrial.toFixed(2).replace('.', ',')} et +${thresholdFull.toFixed(2).replace('.', ',')}`;
-                verdictTitle.textContent = 'Validé pour Période d’essai';
-                verdictDescription.textContent = 'Le soutien est suffisant pour lancer un essai encadré, mais encore trop prudent pour une intégration définitive immédiate.';
             } else {
-                verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-rose-950/40 border-rose-500/40';
-                verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-                verdictBadge.textContent = `Moyenne < +${thresholdTrial.toFixed(2).replace('.', ',')}`;
-                verdictTitle.textContent = 'Non validé / Rejeté';
-                verdictDescription.textContent = avg > 0
-                    ? 'Bien que légèrement positif, le score est trop tiède ou freiné par des oppositions franches pour valider une entrée dans le groupe.'
-                    : 'Le groupe penche majoritairement vers le refus ou exprime des réserves trop fortes pour donner suite.';
+                locksContainer.classList.remove('hidden');
+
+                // Statut Verrou 1 : Médiane
+                if (medianPass) {
+                    lockMedianBadge.className = 'font-bold text-emerald-400';
+                    lockMedianBadge.textContent = `✅ Validé (${medianDisplay})`;
+                } else {
+                    lockMedianBadge.className = 'font-bold text-rose-400';
+                    lockMedianBadge.textContent = `❌ Bloqué (${medianDisplay})`;
+                }
+
+                // Statut Verrou 2 : Moyenne
+                if (avgPassesFull) {
+                    lockAvgBadge.className = 'font-bold text-emerald-400';
+                    lockAvgBadge.textContent = `✅ Définitif (≥ +${thresholdFull.toFixed(2).replace('.', ',')})`;
+                } else if (avgPassesTrial) {
+                    lockAvgBadge.className = 'font-bold text-amber-400';
+                    lockAvgBadge.textContent = `✅ Essai (≥ +${thresholdTrial.toFixed(2).replace('.', ',')})`;
+                } else {
+                    lockAvgBadge.className = 'font-bold text-rose-400';
+                    lockAvgBadge.textContent = `❌ Insuffisant (< +${thresholdTrial.toFixed(2).replace('.', ',')})`;
+                }
+
+                // Décision combinée
+                if (medianPass && avgPassesFull) {
+                    verdictShortLabel = 'VALIDÉ — Intégration définitive';
+                    verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-emerald-950/40 border-emerald-500/40';
+                    verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    verdictBadge.textContent = 'Double verrou OK';
+                    verdictTitle.textContent = 'Validé — Adhésion forte';
+                    verdictDescription.textContent = 'La majorité du groupe penche vers le Oui (médiane positive) et la moyenne dépasse le seuil d’intégration définitive.';
+                } else if (medianPass && avgPassesTrial) {
+                    verdictShortLabel = 'VALIDÉ — Période d’essai';
+                    verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-amber-950/35 border-amber-500/40';
+                    verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    verdictBadge.textContent = 'Essai validé';
+                    verdictTitle.textContent = 'Validé pour Période d’essai';
+                    verdictDescription.textContent = 'La majorité du groupe est favorable et l’intensité suffit pour lancer un essai encadré, mais reste sous le seuil définitif.';
+                } else if (!medianPass && avgPassesTrial) {
+                    verdictShortLabel = 'BLOQUÉ — Médiane non positive';
+                    verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-rose-950/45 border-rose-500/50';
+                    verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    verdictBadge.textContent = 'Bloqué par la médiane';
+                    verdictTitle.textContent = 'Bloqué — Passage minoritaire évité';
+                    verdictDescription.textContent = `La moyenne pondérée (${avgStr}) atteint le seuil, mais la médiane (${medianDisplay}) montre qu’il manque une majorité franche du groupe dans le camp Oui.`;
+                } else {
+                    verdictShortLabel = 'NON VALIDÉ / REJETÉ';
+                    verdictCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-rose-950/40 border-rose-500/40';
+                    verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    verdictBadge.textContent = 'Non validé';
+                    verdictTitle.textContent = 'Non validé / Rejeté';
+                    verdictDescription.textContent = avg > 0
+                        ? 'Le soutien global reste trop tiède ou trop partagé pour valider une entrée dans le groupe.'
+                        : 'Le groupe penche majoritairement vers le refus ou exprime des réserves trop fortes pour donner suite.';
+                }
             }
 
             // Alerte Polarisation / Veto fort (-3)
             const alertBox = document.getElementById('polarizationAlert');
             const alertText = document.getElementById('polarizationText');
-            if (totalVoters > 0 && counts.m3 >= 2 && avg >= thresholdTrial) {
+            if (totalVoters > 0 && counts.m3 >= 2 && medianPass && avg >= thresholdTrial) {
                 alertBox.classList.remove('hidden');
-                alertText.textContent = `${counts.m3} membres ont mis un rejet fort (-3) malgré une moyenne suffisante. Un échange préalable avec ces opposants est recommandé avant d'acter l'entrée.`;
+                alertText.textContent = `${counts.m3} membres ont mis un rejet fort (-3) malgré la validation des deux verrous. Un échange préalable avec ces opposants est recommandé avant d'acter l'entrée.`;
             } else if (totalVoters > 0 && counts.m3 >= 4 && counts.p3 >= 4) {
                 alertBox.classList.remove('hidden');
                 alertText.textContent = `Le groupe est fortement polarisé (${counts.p3} soutiens totaux contre ${counts.m3} rejets forts). Risque élevé de fracture interne.`;
             } else {
                 alertBox.classList.add('hidden');
             }
+
+            // Génération du texte Markdown prêt pour Discord
+            buildDiscordSummary({
+                totalVoters,
+                yesVoters,
+                noVoters,
+                totalStr,
+                avgStr,
+                medianDisplay,
+                medianPass,
+                avgPassesTrial,
+                avgPassesFull,
+                thresholdTrial,
+                thresholdFull,
+                verdictShortLabel
+            });
+        }
+
+        // Affiche le ruban visuel des bulletins triés avec surbrillance de la médiane
+        function renderSortedRibbon(sortedBallots, medianIndices) {
+            const ribbon = document.getElementById('sortedRibbon');
+            const rankInfo = document.getElementById('medianRankInfo');
+
+            if (sortedBallots.length === 0) {
+                ribbon.innerHTML = '<span class="text-xs text-slate-500 italic">Aucun bulletin</span>';
+                rankInfo.textContent = '';
+                return;
+            }
+
+            if (medianIndices.length === 1) {
+                rankInfo.textContent = `Voix centrale : #${medianIndices[0] + 1}`;
+            } else {
+                rankInfo.textContent = `Voix centrales : #${medianIndices[0] + 1} et #${medianIndices[1] + 1}`;
+            }
+
+            ribbon.innerHTML = sortedBallots.map((b, idx) => {
+                const isMed = medianIndices.includes(idx);
+                const baseColor = b.isPositive
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+                const highlightClass = isMed
+                    ? 'ring-2 ring-indigo-400 scale-110 font-extrabold bg-indigo-600/40 text-white border-indigo-400 z-10'
+                    : 'opacity-85';
+
+                return `<span title="Bulletin #${idx + 1} : ${b.code}" class="px-2 py-0.5 rounded text-[11px] font-mono border transition-all ${baseColor} ${highlightClass}">${b.code}</span>`;
+            }).join('');
+        }
+
+        // Construit le bilan formaté pour Discord
+        function buildDiscordSummary(data) {
+            if (data.totalVoters === 0) {
+                latestDiscordMarkdown = 'Aucun vote enregistré dans le simulateur.';
+                document.getElementById('discordPreviewBox').textContent = latestDiscordMarkdown;
+                return;
+            }
+
+            const yesPct = Math.round((data.yesVoters / data.totalVoters) * 100);
+            const noPct = 100 - yesPct;
+            const scaleLabel = scaleMode === 'asym' ? 'Asymétrique (+2,5)' : 'Symétrique (+2,0)';
+
+            const breakdownLines = [
+                `• **+3** (Pour) : \`${counts.p3}\`  |  **+2** (Plutôt pour) : \`${counts.p2}\`  |  **+1** (Ouverture) : \`${counts.p1}\``,
+                `• **-1** (Réserve) : \`${counts.m1}\`  |  **-2** (Plutôt contre) : \`${counts.m2}\`  |  **-3** (Contre) : \`${counts.m3}\``
+            ].join('\n');
+
+            const lock1Text = data.medianPass ? `✅ Validé (${data.medianDisplay})` : `❌ Bloqué (${data.medianDisplay})`;
+            const lock2Text = data.avgPassesFull
+                ? `✅ Définitif (≥ +${data.thresholdFull.toFixed(2).replace('.', ',')})`
+                : (data.avgPassesTrial
+                    ? `✅ Essai (≥ +${data.thresholdTrial.toFixed(2).replace('.', ',')})`
+                    : `❌ Insuffisant (< +${data.thresholdTrial.toFixed(2).replace('.', ',')})`);
+
+            const vetoNote = counts.m3 >= 2
+                ? `\n> ⚠️ **Attention :** \`${counts.m3}\` opposition(s) ferme(s) (**-3**) enregistrée(s).`
+                : '';
+
+            latestDiscordMarkdown = [
+                `📊 **DÉPOUILLEMENT DU SCRUTIN — CORPS ENCADRANT**`,
+                `👥 **Participation :** \`${data.totalVoters}\` votants (Oui : \`${data.yesVoters}\` [${yesPct}%] • Non : \`${data.noVoters}\` [${noPct}%])`,
+                `⚖️ **Barème :** ${scaleLabel}`,
+                ``,
+                `**Détail des bulletins :**`,
+                breakdownLines,
+                ``,
+                `**Indicateurs clés :**`,
+                `• **Total pondéré :** \`${data.totalStr} pts\``,
+                `• **Moyenne par votant :** \`${data.avgStr} pts\``,
+                `• **Médiane / Centre :** \`${data.medianDisplay}\``,
+                ``,
+                `**Double verrou de décision :**`,
+                `• Verrou 1 (Médiane positive) : ${lock1Text}`,
+                `• Verrou 2 (Seuil de moyenne) : ${lock2Text}`,
+                ``,
+                `🏁 **VERDICT : ${data.verdictShortLabel}**${vetoNote}`
+            ].join('\n');
+
+            document.getElementById('discordPreviewBox').textContent = latestDiscordMarkdown;
+        }
+
+        // Copie dans le presse-papier compatible iFrame / navigateurs
+        function copyDiscordSummary() {
+            const btn = document.getElementById('btnCopyDiscord');
+            const originalHtml = btn.innerHTML;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = latestDiscordMarkdown;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                btn.innerHTML = '<span>✅ Copié dans le presse-papier !</span>';
+                btn.classList.remove('bg-[#5865F2]', 'hover:bg-[#4752C4]');
+                btn.classList.add('bg-emerald-600');
+            } catch (err) {
+                btn.innerHTML = '<span>❌ Erreur de copie (utilisez l’aperçu)</span>';
+            }
+
+            document.body.removeChild(textarea);
+
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.classList.remove('bg-emerald-600');
+                btn.classList.add('bg-[#5865F2]', 'hover:bg-[#4752C4]');
+            }, 2200);
+        }
+
+        function toggleDiscordPreview() {
+            const box = document.getElementById('discordPreviewBox');
+            box.classList.toggle('hidden');
         }
 
         // Lancement initial
