@@ -149,18 +149,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Règle effectif pair -->
-                    <div class="bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
-                        <label for="evenMedianRule" class="block text-xs font-medium text-indigo-300 mb-1.5">
-                            Règle de médiane pour un effectif pair (ex. 12 ou 14 votants)
-                        </label>
-                        <select id="evenMedianRule" onchange="recalculate()"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 focus:outline-none focus:border-indigo-500">
-                            <option value="strict" selected>Majorité stricte : les 2 voix centrales doivent être ≥ +1 (Recommandé)</option>
-                            <option value="centerAvg">Moyenne centrale : la moyenne des 2 voix centrales doit être &gt; 0 (ex. -1 / +2 passe)</option>
-                        </select>
-                    </div>
                 </div>
             </div>
 
@@ -571,7 +559,6 @@
                 }
             });
 
-            const evenRule = document.getElementById('evenMedianRule').value;
             let medianPass = false;
             let medianDisplay = '—';
             let medianSubtext = 'Valeur : —';
@@ -591,15 +578,11 @@
                     medianIndices = [idx1, idx2];
                     const mid1 = sortedBallots[idx1];
                     const mid2 = sortedBallots[idx2];
-                    const medWeight = (mid1.weight + mid2.weight) / 2;
-                    medianDisplay = mid1.code === mid2.code ? mid1.code : `${mid1.code} / ${mid2.code}`;
-                    medianSubtext = `Rangs ${idx1 + 1} & ${idx2 + 1}/${totalVoters} (moy. ${medWeight > 0 ? '+' : ''}${Number(medWeight.toFixed(2)).toString().replace('.', ',')} pts)`;
 
-                    if (evenRule === 'strict') {
-                        medianPass = mid1.weight > 0 && mid2.weight > 0;
-                    } else {
-                        medianPass = medWeight > 0;
-                    }
+                    // Borne inférieure des deux bulletins médians (index trié inférieur = valeur la plus basse)
+                    medianDisplay = mid1.code;
+                    medianSubtext = `Borne inf. rang #${idx1 + 1} sur ${totalVoters} (autre centrale #${idx2 + 1} : ${mid2.code})`;
+                    medianPass = mid1.weight > 0;
                 }
             }
 
